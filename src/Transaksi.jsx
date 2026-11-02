@@ -116,6 +116,11 @@ export default function TransaksiView({ transaksi, setTransaksi, anggota = [], k
     return masuk - keluar;
   }, [transaksi]);
 
+  const saldoTotal = useMemo(
+  () => buildFinance({ kas, anggota, transaksi }).totals.saldo + DANA_DARURAT,
+  [kas, anggota, transaksi]
+);
+
   const periodeLabel = fBulan === "Semua" ? "semua bulan" : monthKeyLabel(fBulan);
 
   function add() {
@@ -205,12 +210,12 @@ export default function TransaksiView({ transaksi, setTransaksi, anggota = [], k
           <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>{periodeLabel}</p>
         </Card>
         <Card className="!p-3">
-          <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Seluruh Transaksi</p>
-          <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: C.ink }}>{rupiah(totalSemua + DANA_DARURAT)}</p>
-          <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>
-            {rupiah(totalSemua)} + dana darurat {rupiah(DANA_DARURAT)}
-          </p>
-        </Card>
+  <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Saldo Kas Sub Rupa</p>
+  <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: saldoTotal < 0 ? C.rust : C.ink }}>{rupiah(saldoTotal)}</p>
+  <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>
+    setoran anggota + transaksi + dana darurat {rupiah(DANA_DARURAT)}
+  </p>
+</Card>
       </div>
 
       {/* TABEL */}
