@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { CalendarRange, ChevronLeft, ChevronRight, FileText, UploadCloud, Plus, Trash2 } from "lucide-react";
+import { CalendarRange, ChevronLeft, ChevronRight, FileText, UploadCloud, Plus, Trash2, Pencil, Check, X } from "lucide-react";
 import { C, Btn, Field, Input, Select, Card, Empty, uid, todayISO, monthKeyLabel } from "./ui.jsx";
 import { syncKalenderToSheet } from "./sheetSync.js";
 
-/* Kategori kegiatan + warna. `warna` = warna tegas (titik/teks), `fill` = warna cell */
+/* Kategori kegiatan + warna. `warna` = warna tegas (garis/teks), `fill` = warna cell */
 export const KATEGORI = [
   { nama: "Rapat",    warna: "#B9752B", fill: "#EFDCB9" },
   { nama: "Latihan",  warna: "#3C6E62", fill: "#DCE9E2" },
@@ -13,8 +13,12 @@ export const KATEGORI = [
   { nama: "Lainnya",  warna: "#7A6A4F", fill: "#E7E0D0" },
 ];
 export const KATEGORI_NAMA = KATEGORI.map((k) => k.nama);
+
 const kategoriOf = (ev) => KATEGORI.find((k) => k.nama === ev.kategori) || KATEGORI[KATEGORI.length - 1];
 const HARI = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+// data lama masih punya "pj" -> otomatis dianggap keterangan
+const ketOf = (e) => e.keterangan ?? e.pj ?? "";
+const evLine = (e) => `${e.waktu ? e.waktu + " " : ""}${e.judul}`;
 
 /* Susun bulan jadi array minggu (Senin–Minggu) */
 function buildWeeks(agenda, monthKey) {
@@ -38,17 +42,19 @@ function buildWeeks(agenda, monthKey) {
   return weeks;
 }
 
-const evLine = (e) => `${e.waktu ? e.waktu + " " : ""}${e.judul}`;
-
 export default function KalenderView({ agenda, setAgenda }) {
   const [monthKey, setMonthKey] = useState(todayISO().slice(0, 7));
   const [syncState, setSyncState] = useState("idle");
-  const [draft, setDraft] = useState({ tanggal: todayISO(), waktu: "", judul: "", kategori: "Rapat", lokasi: "", pj: "" });
+
+  const kosong = { tanggal: todayISO(), waktu: "", judul: "", kategori: "Rapat", lokasi: "", keterangan: "" };
+  const [draft, setDraft] = useState(kosong);
+  const [editId, setEditId] = useState(null);
 
   const weeks = useMemo(() => buildWeeks(agenda, monthKey), [agenda, monthKey]);
   const eventsBulan = useMemo(
-    () => agenda.filter((a) => (a.tanggal || "").slice(0, 7) === monthKey)
-      .sort((a, b) => (a.tanggal + (a.waktu || "")).localeCompare(b.tanggal + (b.waktu || ""))),
+    () => agenda
+      .filter((a) => (a.tanggal || "").slice(0, 7) === monthKey)
+      .sort((a, b) => ((a.tanggal || "") + (a.waktu || "")).localeCompare((b.tanggal || "") + (b.waktu || ""))),
     [agenda, monthKey]
   );
   const hitung = useMemo(() => {
@@ -62,14 +68,31 @@ export default function KalenderView({ agenda, setAgenda }) {
     const d = new Date(y, m - 1 + delta, 1);
     setMonthKey(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
   }
-  function tambah() {
+
+  function simpan() {
     if (!draft.judul.trim() || !draft.tanggal) return;
-    setAgenda([...agenda, { id: uid(), ...draft }]);
-    setDraft({ ...draft, judul: "", waktu: "", lokasi: "", pj: "" });
+    if (editId) {
+      setAgenda(agenda.map((a) => (a.id === editId ? { ...a, ...draft } : a)));
+      setEditId(null);
+      setDraft({ ...kosong, tanggal: draft.tanggal });
+    } else {
+      setAgenda([...agenda, { id: uid(), ...draft }]);
+      setDraft({ ...draft, judul: "", waktu: "", lokasi: "", keterangan: "" });
+    }
   }
+  function mulaiEdit(e) {
+    setEditId(e.id);
+    setDraft({
+      tanggal: e.tanggal || todayISO(), waktu: e.waktu || "", judul: e.judul || "",
+      kategori: e.kategori || "Lainnya", lokasi: e.lokasi || "", keterangan: ketOf(e),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function batalEdit() { setEditId(null); setDraft(kosong); }
   function hapus(id) {
     if (!window.confirm("Hapus kegiatan ini dari agenda?")) return;
     setAgenda(agenda.filter((a) => a.id !== id));
+    if (editId === id) batalEdit();
   }
 
   /* ---------- Kirim ke Google Sheets ---------- */
@@ -78,12 +101,14 @@ export default function KalenderView({ agenda, setAgenda }) {
     try {
       const grid = weeks.map((w) => w.map((c) => c ? {
         h: c.h,
-        teks: c.events.map((e) => `${evLine(e)} [${kategoriOf(e).nama}]`).join("\n"),
+        teks: c.events.map((e) => `${evLine(e)} [${kategoriOf(e).nama}]${ketOf(e) ? " - " + ketOf(e) : ""}`).join("\n"),
         warna: c.events[0] ? kategoriOf(c.events[0]).fill : "",
       } : { h: 0, teks: "", warna: "" }));
       await syncKalenderToSheet({
-        bulan: monthKey, judul: `Kalender Kegiatan Sub Rupa — ${monthKeyLabel(monthKey)}`,
-        grid, legenda: KATEGORI.map((k) => ({ nama: k.nama, warna: k.fill })),
+        bulan: monthKey,
+        judul: `Kalender Kegiatan Sub Rupa — ${monthKeyLabel(monthKey)}`,
+        grid,
+        legenda: KATEGORI.map((k) => ({ nama: k.nama, warna: k.fill })),
       });
       setSyncState("sent");
     } catch { setSyncState("error"); }
@@ -99,7 +124,7 @@ export default function KalenderView({ agenda, setAgenda }) {
 
     const line = { style: BorderStyle.SINGLE, size: 4, color: "B8AC8C" };
     const borders = { top: line, bottom: line, left: line, right: line };
-    const W = 2199; // 7 kolom × 2199 ≈ lebar A4 landscape dikurangi margin
+    const W = 2199;
     const hex = (c) => c.replace("#", "");
 
     const headerRow = new TableRow({
@@ -124,6 +149,7 @@ export default function KalenderView({ agenda, setAgenda }) {
               new TextRun({ text: `[${k.nama}] `, bold: true, size: 14, color: hex(k.warna) }),
               new TextRun({ text: evLine(e), size: 16 }),
               ...(e.lokasi ? [new TextRun({ text: ` (${e.lokasi})`, size: 14, color: "5B5347" })] : []),
+              ...(ketOf(e) ? [new TextRun({ text: ` — ${ketOf(e)}`, size: 14, italics: true, color: "5B5347" })] : []),
             ],
           }));
         });
@@ -159,8 +185,11 @@ export default function KalenderView({ agenda, setAgenda }) {
     const blob = await Packer.toBlob(doc);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = `Kalender-Sub-Rupa-${monthKey}.docx`;
-    document.body.appendChild(a); a.click(); a.remove();
+    a.href = url;
+    a.download = `Kalender-Sub-Rupa-${monthKey}.docx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
     URL.revokeObjectURL(url);
   }
 
@@ -186,8 +215,11 @@ export default function KalenderView({ agenda, setAgenda }) {
         </div>
       </div>
 
-      {/* Form tambah cepat */}
+      {/* Form tambah / edit */}
       <Card>
+        {editId && (
+          <p className="font-body text-xs mb-2" style={{ color: C.ochre }}>Mode edit — ubah data lalu klik Simpan.</p>
+        )}
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
           <Field label="Tanggal"><Input type="date" value={draft.tanggal} onChange={(e) => setDraft({ ...draft, tanggal: e.target.value })} /></Field>
           <Field label="Waktu"><Input type="time" value={draft.waktu} onChange={(e) => setDraft({ ...draft, waktu: e.target.value })} /></Field>
@@ -197,11 +229,14 @@ export default function KalenderView({ agenda, setAgenda }) {
               {KATEGORI_NAMA.map((k) => <option key={k}>{k}</option>)}
             </Select>
           </Field>
-          <Btn variant="ochre" icon={Plus} onClick={tambah}>Tambah</Btn>
+          <div className="flex gap-1">
+            <Btn variant="ochre" icon={editId ? Check : Plus} onClick={simpan}>{editId ? "Simpan" : "Tambah"}</Btn>
+            {editId && <Btn icon={X} onClick={batalEdit} />}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-2 mt-2">
           <Field label="Lokasi"><Input value={draft.lokasi} onChange={(e) => setDraft({ ...draft, lokasi: e.target.value })} /></Field>
-          <Field label="PJ"><Input value={draft.pj} onChange={(e) => setDraft({ ...draft, pj: e.target.value })} /></Field>
+          <Field label="Keterangan"><Input value={draft.keterangan} placeholder="catatan tambahan" onChange={(e) => setDraft({ ...draft, keterangan: e.target.value })} /></Field>
         </div>
       </Card>
 
@@ -231,7 +266,9 @@ export default function KalenderView({ agenda, setAgenda }) {
           {weeks.map((w, wi) => (
             <div key={wi} className="grid grid-cols-7">
               {w.map((c, ci) => {
-                if (!c) return <div key={ci} style={{ borderTop: `1px solid ${C.lineSoft}`, borderLeft: ci ? `1px solid ${C.lineSoft}` : "none", background: C.paper, opacity: 0.5 }} />;
+                if (!c) {
+                  return <div key={ci} style={{ borderTop: `1px solid ${C.lineSoft}`, borderLeft: ci ? `1px solid ${C.lineSoft}` : "none", background: C.paper, opacity: 0.5 }} />;
+                }
                 const iso = `${monthKey}-${String(c.h).padStart(2, "0")}`;
                 const fill = c.events[0] ? kategoriOf(c.events[0]).fill : "transparent";
                 return (
@@ -241,8 +278,10 @@ export default function KalenderView({ agenda, setAgenda }) {
                       {c.events.map((e) => {
                         const k = kategoriOf(e);
                         return (
-                          <div key={e.id} title={`${evLine(e)}${e.lokasi ? " · " + e.lokasi : ""}${e.pj ? " · PJ: " + e.pj : ""}`}
-                            className="font-body text-[10px] leading-tight px-1 py-0.5 rounded-sm truncate" style={{ background: "#fff9", borderLeft: `3px solid ${k.warna}`, color: C.ink }}>
+                          <div key={e.id}
+                            title={`${evLine(e)}${e.lokasi ? " · " + e.lokasi : ""}${ketOf(e) ? " · " + ketOf(e) : ""}`}
+                            className="font-body text-[10px] leading-tight px-1 py-0.5 rounded-sm truncate"
+                            style={{ background: "rgba(255,255,255,0.6)", borderLeft: `3px solid ${k.warna}`, color: C.ink }}>
                             {evLine(e)}
                           </div>
                         );
@@ -265,11 +304,14 @@ export default function KalenderView({ agenda, setAgenda }) {
               const k = kategoriOf(e);
               return (
                 <div key={e.id} className="flex items-center gap-3 px-3 py-2 rounded-sm" style={{ background: k.fill, borderLeft: `4px solid ${k.warna}` }}>
-                  <span className="font-mono text-xs shrink-0" style={{ color: C.inkSoft }}>{e.tanggal.slice(8, 10)}{e.waktu ? ` · ${e.waktu}` : ""}</span>
+                  <span className="font-mono text-xs shrink-0" style={{ color: C.inkSoft }}>{(e.tanggal || "").slice(8, 10)}{e.waktu ? ` · ${e.waktu}` : ""}</span>
                   <div className="flex-1 min-w-0">
                     <p className="font-body text-sm truncate" style={{ color: C.ink }}>{e.judul}</p>
-                    <p className="font-body text-[11px] truncate" style={{ color: C.inkSoft }}>{k.nama}{e.lokasi ? ` · ${e.lokasi}` : ""}{e.pj ? ` · PJ: ${e.pj}` : ""}</p>
+                    <p className="font-body text-[11px] truncate" style={{ color: C.inkSoft }}>
+                      {k.nama}{e.lokasi ? ` · ${e.lokasi}` : ""}{ketOf(e) ? ` · ${ketOf(e)}` : ""}
+                    </p>
                   </div>
+                  <Btn icon={Pencil} onClick={() => mulaiEdit(e)} />
                   <Btn variant="danger" icon={Trash2} onClick={() => hapus(e.id)} />
                 </div>
               );
