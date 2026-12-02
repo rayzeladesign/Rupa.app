@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   LayoutDashboard, Users, Package, ArrowLeftRight, Wallet,
-  CalendarDays, Plus, Pencil, Trash2, Check, X, Clock, AlertTriangle,
+  CalendarDays, CalendarRange, Plus, Pencil, Trash2, Check, X, Clock, AlertTriangle,
   Loader2, Menu, ChevronLeft, ChevronRight, ClipboardCheck, LogOut,
   Receipt, TrendingUp
 } from "lucide-react";
@@ -10,6 +10,7 @@ import { db } from "./firebase.js";
 import Login from "./Login.jsx";
 import InstallButton from "./InstallButton.jsx";
 import TransaksiView from "./Transaksi.jsx";
+import KalenderView, { KATEGORI_NAMA } from "./Kalender.jsx";
 import { BarMasukKeluar, LineSaldo, DonutKebutuhan, Legend } from "./Charts.jsx";
 import { buildFinance, DANA_DARURAT, monthOf, setoranByMetode, saldoSaatIni } from "./finance.js";
 import {
@@ -815,14 +816,14 @@ function DashboardView({ data, goto, session }) {
    AGENDA VIEW
 --------------------------------------------------------- */
 function AgendaView({ agenda, setAgenda, peminjaman, inventaris }) {
-  const columns = [
-    { key: "tanggal", label: "Tanggal", type: "date", default: todayISO() },
-    { key: "waktu", label: "Waktu", type: "time" },
-    { key: "judul", label: "Judul" },
-    { key: "lokasi", label: "Lokasi" },
-    { key: "pj", label: "PJ" },
-  ];
-
+const columns = [
+  { key: "tanggal", label: "Tanggal", type: "date", default: todayISO() },
+  { key: "waktu", label: "Waktu", type: "time" },
+  { key: "judul", label: "Judul" },
+  { key: "kategori", label: "Kategori", type: "select", options: KATEGORI_NAMA, default: "Lainnya" },
+  { key: "lokasi", label: "Lokasi" },
+  { key: "pj", label: "PJ" },
+];
   const barangName = (id) => inventaris.find((b) => b.id === id)?.nama || "barang";
   const belumTersinkron = peminjaman.filter(
     (p) => p.rencanaKembali && (p.status === "Menunggu" || p.status === "Dipinjam") && !agenda.some((a) => a.sourceId === p.id)
@@ -1007,6 +1008,7 @@ const NAV = [
   { key: "transaksi", label: "Transaksi", icon: Receipt },
   { key: "agenda", label: "Agenda", icon: CalendarDays },
   { key: "absensi", label: "Absensi", icon: ClipboardCheck },
+  { key: "kalender", label: "Kalender", icon: CalendarRange },   // ← baris baru
 ];
 
 function MainApp({ session, onLogout }) {
@@ -1078,6 +1080,7 @@ function MainApp({ session, onLogout }) {
           {active === "transaksi" && <TransaksiView transaksi={data.transaksi || []} setTransaksi={(v) => save("transaksi", v)} anggota={data.anggota} kas={data.kas} />}
           {active === "agenda" && <AgendaView agenda={data.agenda} setAgenda={(v) => save("agenda", v)} peminjaman={data.peminjaman} inventaris={data.inventaris} />}
           {active === "absensi" && <AbsensiView agenda={data.agenda} absensi={data.absensi} setAbsensi={(v) => save("absensi", v)} anggota={data.anggota} />}
+          {active === "kalender" && <KalenderView agenda={data.agenda} setAgenda={(v) => save("agenda", v)} />}
         </main>
       </div>
     </div>
