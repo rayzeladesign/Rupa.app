@@ -41,7 +41,9 @@ export function bulkSyncToSheet({ transaksi, anggota, kasRows, danaDarurat }) {
     mode: "no-cors",
     headers: { "Content-Type": "text/plain" },
     body: JSON.stringify({ action: "bulk_sync", transaksi, anggota, kasRows, danaDarurat }),
-    
+  });
+}
+
 /** Kirim kalender satu bulan (grid + warna cell + legenda) ke tab "Kalender yyyy-mm" */
 export function syncKalenderToSheet({ bulan, judul, grid, legenda }) {
   if (!SHEET_WEBHOOK_URL || SHEET_WEBHOOK_URL.includes("PASTE_URL_DEPLOYMENT")) {
