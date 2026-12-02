@@ -658,7 +658,7 @@ function DashboardView({ data, goto, session }) {
               <div key={a.id} className="flex items-start gap-3 pb-2" style={{ borderBottom: `1px solid ${C.lineSoft}` }}>
                 <span className="font-mono text-xs mt-0.5 shrink-0" style={{ color: C.ochre }}>{a.waktu || "--:--"}</span>
                 <div><p className="font-body text-sm font-medium" style={{ color: C.ink }}>{a.judul}</p>
-                <p className="font-body text-xs" style={{ color: C.inkSoft }}>{a.lokasi}{a.pj ? ` · PJ: ${a.pj}` : ""}</p></div>
+                <p className="font-body text-xs" style={{ color: C.inkSoft }}>{a.lokasi}{(a.keterangan ?? a.pj) ? ` · ${a.keterangan ?? a.pj}` : ""}</p></div>
               </div>
             ))}
           </div>
@@ -816,14 +816,17 @@ function DashboardView({ data, goto, session }) {
    AGENDA VIEW
 --------------------------------------------------------- */
 function AgendaView({ agenda, setAgenda, peminjaman, inventaris }) {
-const columns = [
-  { key: "tanggal", label: "Tanggal", type: "date", default: todayISO() },
-  { key: "waktu", label: "Waktu", type: "time" },
-  { key: "judul", label: "Judul" },
-  { key: "kategori", label: "Kategori", type: "select", options: KATEGORI_NAMA, default: "Lainnya" },
-  { key: "lokasi", label: "Lokasi" },
-  { key: "pj", label: "PJ" },
-];
+  const columns = [
+    { key: "tanggal", label: "Tanggal", type: "date", default: todayISO() },
+    { key: "waktu", label: "Waktu", type: "time" },
+    { key: "judul", label: "Judul" },
+    { key: "kategori", label: "Kategori", type: "select", options: KATEGORI_NAMA, default: "Lainnya" },
+    { key: "lokasi", label: "Lokasi" },
+    { key: "keterangan", label: "Keterangan" },
+  ];
+  // data lama yang masih punya "pj" -> dipindah ke keterangan
+  const rows = agenda.map((a) => (a.keterangan === undefined && a.pj ? { ...a, keterangan: a.pj } : a));
+
   const barangName = (id) => inventaris.find((b) => b.id === id)?.nama || "barang";
   const belumTersinkron = peminjaman.filter(
     (p) => p.rencanaKembali && (p.status === "Menunggu" || p.status === "Dipinjam") && !agenda.some((a) => a.sourceId === p.id)
@@ -832,7 +835,8 @@ const columns = [
   function sync() {
     const baru = belumTersinkron.map((p) => ({
       id: uid(), sourceId: p.id, tanggal: p.rencanaKembali, waktu: "",
-      judul: `Kembalikan: ${barangName(p.barangId)}`, lokasi: "", pj: p.namaPeminjam || "",
+      judul: `Kembalikan: ${barangName(p.barangId)}`, kategori: "Deadline", lokasi: "",
+      keterangan: p.namaPeminjam ? `Peminjam: ${p.namaPeminjam}` : "",
     }));
     setAgenda([...agenda, ...baru]);
   }
@@ -849,7 +853,7 @@ const columns = [
           </div>
         </Card>
       )}
-      <CrudSection title="Agenda" subtitle="Jadwal kegiatan Sub Rupa — bisa diisi manual atau ditarik dari Peminjaman, semua bisa diedit ulang" icon={CalendarDays} columns={columns} rows={agenda} onChange={setAgenda} sortKey="tanggal" />
+      <CrudSection title="Agenda" subtitle="Jadwal kegiatan Sub Rupa — bisa diisi manual atau ditarik dari Peminjaman, semua bisa diedit ulang" icon={CalendarDays} columns={columns} rows={rows} onChange={setAgenda} sortKey="tanggal" />
     </div>
   );
 }
@@ -1007,8 +1011,8 @@ const NAV = [
   { key: "kas", label: "Kas", icon: Wallet },
   { key: "transaksi", label: "Transaksi", icon: Receipt },
   { key: "agenda", label: "Agenda", icon: CalendarDays },
+  { key: "kalender", label: "Kalender", icon: CalendarRange },
   { key: "absensi", label: "Absensi", icon: ClipboardCheck },
-  { key: "kalender", label: "Kalender", icon: CalendarRange },   // ← baris baru
 ];
 
 function MainApp({ session, onLogout }) {
@@ -1079,8 +1083,8 @@ function MainApp({ session, onLogout }) {
           {active === "kas" && <KasView kas={data.kas} setKas={(v) => save("kas", v)} anggota={data.anggota} transaksi={data.transaksi || []} />}
           {active === "transaksi" && <TransaksiView transaksi={data.transaksi || []} setTransaksi={(v) => save("transaksi", v)} anggota={data.anggota} kas={data.kas} />}
           {active === "agenda" && <AgendaView agenda={data.agenda} setAgenda={(v) => save("agenda", v)} peminjaman={data.peminjaman} inventaris={data.inventaris} />}
-          {active === "absensi" && <AbsensiView agenda={data.agenda} absensi={data.absensi} setAbsensi={(v) => save("absensi", v)} anggota={data.anggota} />}
           {active === "kalender" && <KalenderView agenda={data.agenda} setAgenda={(v) => save("agenda", v)} />}
+          {active === "absensi" && <AbsensiView agenda={data.agenda} absensi={data.absensi} setAbsensi={(v) => save("absensi", v)} anggota={data.anggota} />}
         </main>
       </div>
     </div>
