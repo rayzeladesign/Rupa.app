@@ -1,7 +1,5 @@
-// Ganti dengan URL hasil "Deploy > New deployment > Web app" di Apps Script.
-// Contoh: https://script.google.com/macros/s/AKfycb..../exec
+// URL hasil "Deploy > Web app" di Apps Script (berakhiran /exec)
 const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxocJKKaPwxGg8UL5krzIa36IHDpctBl7Y4ZlcmjDW2iZAsDTrp0rb1VDxY9-7Apk4DDA/exec";
-
 
 /**
  * Kirim perubahan transaksi ke Google Sheets sebagai salinan.
@@ -30,7 +28,6 @@ export function syncToSheet(action, item) {
 /**
  * Kirim SEMUA data sekaligus ke Sheets, menimpa tab Transaksi/Anggota/Kas Bulanan
  * dari nol dan menyiapkan tab Dashboard dengan rumus otomatis.
- * Dipakai untuk sinkronisasi awal (backfill data lama) atau "refresh total".
  */
 export function bulkSyncToSheet({ transaksi, anggota, kasRows, danaDarurat }) {
   if (!SHEET_WEBHOOK_URL || SHEET_WEBHOOK_URL.includes("PASTE_URL_DEPLOYMENT")) {
@@ -44,7 +41,7 @@ export function bulkSyncToSheet({ transaksi, anggota, kasRows, danaDarurat }) {
   });
 }
 
-/** Kirim kalender satu bulan (grid + warna cell + legenda) ke tab "Kalender yyyy-mm" */
+/** Kirim kalender satu bulan (grid + warna cell + legenda) + daftar agenda */
 export function syncKalenderToSheet({ bulan, judul, grid, legenda, agenda }) {
   if (!SHEET_WEBHOOK_URL || SHEET_WEBHOOK_URL.includes("PASTE_URL_DEPLOYMENT")) {
     return Promise.reject(new Error("URL Apps Script belum di-setup di sheetSync.js"));
