@@ -104,7 +104,7 @@ export default function KalenderView({ agenda, setAgenda }) {
         teks: c.events.map((e) => `${evLine(e)} [${kategoriOf(e).nama}]${ketOf(e) ? " - " + ketOf(e) : ""}`).join("\n"),
         warna: c.events[0] ? kategoriOf(c.events[0]).fill : "",
       } : { h: 0, teks: "", warna: "" }));
-           await syncKalenderToSheet({
+      await syncKalenderToSheet({
         bulan: monthKey,
         judul: `Kalender Kegiatan Sub Rupa — ${monthKeyLabel(monthKey)}`,
         grid,
@@ -117,6 +117,10 @@ export default function KalenderView({ agenda, setAgenda }) {
             warna: kategoriOf(e).fill,
           })),
       });
+      setSyncState("sent");
+    } catch { setSyncState("error"); }
+    setTimeout(() => setSyncState("idle"), 4000);
+  }
 
   /* ---------- Unduh Word (.docx) ---------- */
   async function unduhWord() {
