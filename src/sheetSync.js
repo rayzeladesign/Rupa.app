@@ -1,6 +1,6 @@
 // Ganti dengan URL hasil "Deploy > New deployment > Web app" di Apps Script.
 // Contoh: https://script.google.com/macros/s/AKfycb..../exec
-const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxaYc0W7-YA0BAmG1p7NrIItp2jmOBXIgzxCLt298lnli-fJ1-lMyKZZmLtx8adV3qA/exec";
+const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxocJKKaPwxGg8UL5krzIa36IHDpctBl7Y4ZlcmjDW2iZAsDTrp0rb1VDxY9-7Apk4DDA/exec";
 
 
 /**
