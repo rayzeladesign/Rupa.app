@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { CalendarRange, ChevronLeft, ChevronRight, FileText, UploadCloud, Plus, Trash2, Pencil, Check, X } from "lucide-react";
-import { C, Btn, Field, Input, Select, Card, Empty, uid, todayISO, monthKeyLabel } from "./ui.jsx";
+import { C, Btn, Field, Input, Select, Card, Empty, uid, todayISO, monthKeyLabel, generateMonthRange } from "./ui.jsx";
 import { syncKalenderToSheet } from "./sheetSync.js";
 
 /* Kategori kegiatan + warna. `warna` = warna tegas (garis/teks), `fill` = warna cell */
@@ -42,7 +42,42 @@ function buildWeeks(agenda, monthKey) {
   return weeks;
 }
 
-export default function KalenderView({ agenda, setAgenda }) {
+const gridPayload = (weeks) => weeks.map((w) => w.map((c) => c ? {
+  h: c.h,
+  teks: c.events.map((e) => `${evLine(e)} [${kategoriOf(e).nama}]${ketOf(e) ? " - " + ketOf(e) : ""}`).join("\n"),
+  warna: c.events[0] ? kategoriOf(c.events[0]).fill : "",
+} : { h: 0, teks: "", warna: "" }));
+
+/* Semua bulan (sesuai periode Kas + bulan yang punya agenda) + daftar agenda urut dari awal */
+export function buildKalenderPayload(agenda, config) {
+  const cfg = config || {};
+  const base = cfg.startMonth && cfg.endMonth ? generateMonthRange(cfg.startMonth, cfg.endMonth) : [];
+  const extra = agenda.map((a) => (a.tanggal || "").slice(0, 7)).filter(Boolean);
+  let bulan = Array.from(new Set([...base, ...extra])).sort();
+  if (!bulan.length) bulan = [todayISO().slice(0, 7)];
+  return {
+    months: bulan.map((key) => ({ bulan: key, judul: monthKeyLabel(key), grid: gridPayload(buildWeeks(agenda, key)) })),
+    legenda: KATEGORI.map((k) => ({ nama: k.nama, warna: k.fill })),
+    agenda: [...agenda]
+      .sort((a, b) => ((a.tanggal || "") + (a.waktu || "")).localeCompare((b.tanggal || "") + (b.waktu || "")))
+      .map((e) => ({
+        tanggal: e.tanggal || "", waktu: e.waktu || "", judul: e.judul || "",
+        kategori: kategoriOf(e).nama, lokasi: e.lokasi || "", keterangan: ketOf(e),
+        warna: kategoriOf(e).fill,
+      })),
+  };
+}
+
+/* Kirim otomatis ke Sheets setiap agenda berubah (ditunda 1,5 detik biar tidak spam) */
+let autoTimer = null;
+export function autoSyncKalender(agenda, config) {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    syncKalenderToSheet(buildKalenderPayload(agenda, config)).catch(() => {});
+  }, 1500);
+}
+
+export default function KalenderView({ agenda, setAgenda, config }) {
   const [monthKey, setMonthKey] = useState(todayISO().slice(0, 7));
   const [syncState, setSyncState] = useState("idle");
 
@@ -99,24 +134,7 @@ export default function KalenderView({ agenda, setAgenda }) {
   async function kirimSheet() {
     setSyncState("sending");
     try {
-      const grid = weeks.map((w) => w.map((c) => c ? {
-        h: c.h,
-        teks: c.events.map((e) => `${evLine(e)} [${kategoriOf(e).nama}]${ketOf(e) ? " - " + ketOf(e) : ""}`).join("\n"),
-        warna: c.events[0] ? kategoriOf(c.events[0]).fill : "",
-      } : { h: 0, teks: "", warna: "" }));
-      await syncKalenderToSheet({
-        bulan: monthKey,
-        judul: `Kalender Kegiatan Sub Rupa — ${monthKeyLabel(monthKey)}`,
-        grid,
-        legenda: KATEGORI.map((k) => ({ nama: k.nama, warna: k.fill })),
-        agenda: [...agenda]
-          .sort((a, b) => ((a.tanggal || "") + (a.waktu || "")).localeCompare((b.tanggal || "") + (b.waktu || "")))
-          .map((e) => ({
-            tanggal: e.tanggal || "", waktu: e.waktu || "", judul: e.judul || "",
-            kategori: kategoriOf(e).nama, lokasi: e.lokasi || "", keterangan: ketOf(e),
-            warna: kategoriOf(e).fill,
-          })),
-      });
+      await syncKalenderToSheet(buildKalenderPayload(agenda, config));
       setSyncState("sent");
     } catch { setSyncState("error"); }
     setTimeout(() => setSyncState("idle"), 4000);
@@ -217,7 +235,7 @@ export default function KalenderView({ agenda, setAgenda }) {
               {syncState === "sending" ? "Mengirim…" : "Kirim ke Sheets"}
             </Btn>
           </div>
-          {syncState === "sent" && <span className="font-body text-[11px]" style={{ color: C.teal }}>Terkirim — cek tab "Kalender {monthKey}" di Sheets</span>}
+          {syncState === "sent" && <span className="font-body text-[11px]" style={{ color: C.teal }}>Terkirim — cek tab "Kalender" & "Agenda" di Sheets</span>}
           {syncState === "error" && <span className="font-body text-[11px]" style={{ color: C.rust }}>Gagal kirim — cek URL di sheetSync.js</span>}
         </div>
       </div>
