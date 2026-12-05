@@ -10,7 +10,7 @@ import { db } from "./firebase.js";
 import Login from "./Login.jsx";
 import InstallButton from "./InstallButton.jsx";
 import TransaksiView from "./Transaksi.jsx";
-import KalenderView, { KATEGORI_NAMA } from "./Kalender.jsx";
+import KalenderView, { KATEGORI_NAMA, autoSyncKalender } from "./Kalender.jsx";
 import { BarMasukKeluar, LineSaldo, DonutKebutuhan, Legend } from "./Charts.jsx";
 import { buildFinance, DANA_DARURAT, monthOf, setoranByMetode, saldoSaatIni } from "./finance.js";
 import {
@@ -1029,6 +1029,12 @@ function MainApp({ session, onLogout }) {
     );
   }
 
+  // simpan agenda + kirim otomatis ke Google Sheets (kalender semua bulan & daftar agenda)
+  const saveAgenda = (v) => {
+    save("agenda", v);
+    autoSyncKalender(v, data.kas?.config);
+  };
+
   const anggotaCols = [
     { key: "nama", label: "Nama" }, { key: "nim", label: "NIM" }, { key: "jurusan", label: "Jurusan" },
     { key: "kelas", label: "Kelas" }, { key: "angkatan", label: "Angkatan" }, { key: "kontak", label: "No. HP/WA" },
@@ -1082,8 +1088,8 @@ function MainApp({ session, onLogout }) {
           {active === "peminjaman" && <PeminjamanView peminjaman={data.peminjaman} setPeminjaman={(v) => save("peminjaman", v)} inventaris={data.inventaris} anggota={data.anggota} />}
           {active === "kas" && <KasView kas={data.kas} setKas={(v) => save("kas", v)} anggota={data.anggota} transaksi={data.transaksi || []} />}
           {active === "transaksi" && <TransaksiView transaksi={data.transaksi || []} setTransaksi={(v) => save("transaksi", v)} anggota={data.anggota} kas={data.kas} />}
-          {active === "agenda" && <AgendaView agenda={data.agenda} setAgenda={(v) => save("agenda", v)} peminjaman={data.peminjaman} inventaris={data.inventaris} />}
-          {active === "kalender" && <KalenderView agenda={data.agenda} setAgenda={(v) => save("agenda", v)} />}
+          {active === "agenda" && <AgendaView agenda={data.agenda} setAgenda={saveAgenda} peminjaman={data.peminjaman} inventaris={data.inventaris} />}
+          {active === "kalender" && <KalenderView agenda={data.agenda} setAgenda={saveAgenda} config={data.kas?.config} />}
           {active === "absensi" && <AbsensiView agenda={data.agenda} absensi={data.absensi} setAbsensi={(v) => save("absensi", v)} anggota={data.anggota} />}
         </main>
       </div>
