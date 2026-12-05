@@ -41,8 +41,12 @@ export function bulkSyncToSheet({ transaksi, anggota, kasRows, danaDarurat }) {
   });
 }
 
-/** Kirim kalender satu bulan (grid + warna cell + legenda) + daftar agenda */
-export function syncKalenderToSheet({ bulan, judul, grid, legenda, agenda }) {
+/**
+ * Kirim kalender SEMUA bulan (ditumpuk ke bawah di satu tab "Kalender")
+ * + daftar agenda urut dari yang paling awal (tab "Agenda").
+ * payload = { months: [{ bulan, judul, grid }], legenda, agenda }
+ */
+export function syncKalenderToSheet(payload) {
   if (!SHEET_WEBHOOK_URL || SHEET_WEBHOOK_URL.includes("PASTE_URL_DEPLOYMENT")) {
     return Promise.reject(new Error("URL Apps Script belum di-setup di sheetSync.js"));
   }
@@ -50,6 +54,6 @@ export function syncKalenderToSheet({ bulan, judul, grid, legenda, agenda }) {
     method: "POST",
     mode: "no-cors",
     headers: { "Content-Type": "text/plain" },
-    body: JSON.stringify({ action: "kalender_sync", bulan, judul, grid, legenda, agenda }),
+    body: JSON.stringify({ action: "kalender_all", ...payload }),
   });
 }
