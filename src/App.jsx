@@ -10,6 +10,7 @@ import { db } from "./firebase.js";
 import Login from "./Login.jsx";
 import InstallButton from "./InstallButton.jsx";
 import TransaksiView from "./Transaksi.jsx";
+import { InventarisView, autoSyncInventaris } from "./Inventaris.jsx";
 import KalenderView, { KATEGORI_NAMA, autoSyncKalender } from "./Kalender.jsx";
 import { BarMasukKeluar, LineSaldo, DonutKebutuhan, Legend } from "./Charts.jsx";
 import { buildFinance, DANA_DARURAT, monthOf, setoranByMetode, saldoSaatIni } from "./finance.js";
@@ -54,11 +55,11 @@ const DEFAULT_KAS = { config: { startMonth: "2026-08", endMonth: "2027-04" }, se
    STORAGE HOOK — Firestore realtime, semua data bersama
    supaya kasub/wakasub/humas lihat data yang sama, live.
 --------------------------------------------------------- */
-const KEYS = { anggota: "sr-anggota", inventaris: "sr-inventaris", peminjaman: "sr-peminjaman", kas: "sr-kas", agenda: "sr-agenda", absensi: "sr-absensi", transaksi: "sr-transaksi" };
+const KEYS = { anggota: "sr-anggota", inventaris: "sr-inventaris", peminjaman: "sr-peminjaman", kas: "sr-kas", agenda: "sr-agenda", absensi: "sr-absensi", transaksi: "sr-transaksi", invlog: "sr-invlog" };
 const COLLECTION = "subrupa-data";
 
 function useSharedStore() {
-  const [data, setData] = useState({ anggota: [], inventaris: [], peminjaman: [], kas: DEFAULT_KAS, agenda: [], absensi: {}, transaksi: [] });
+  const [data, setData] = useState({ anggota: [], inventaris: [], peminjaman: [], kas: DEFAULT_KAS, agenda: [], absensi: {}, transaksi: [], invlog: [] });
   const [loaded, setLoaded] = useState({});
   const [error, setError] = useState(null);
 
@@ -192,37 +193,6 @@ function CrudSection({ title, subtitle, icon: Icon, columns, rows, onChange, ext
         </div>
       )}
     </div>
-  );
-}
-
-/* ---------------------------------------------------------
-   INVENTARIS
---------------------------------------------------------- */
-function InventarisView({ inventaris, setInventaris, peminjaman }) {
-  const dipinjamMap = useMemo(() => {
-    const m = {};
-    peminjaman.filter((p) => p.status === "Dipinjam").forEach((p) => { m[p.barangId] = (m[p.barangId] || 0) + Number(p.jumlah || 0); });
-    return m;
-  }, [peminjaman]);
-
-  const columns = [
-    { key: "nama", label: "Nama Barang" },
-    { key: "kategori", label: "Kategori" },
-    { key: "jumlah", label: "Jumlah", type: "number", default: 1 },
-    { key: "satuan", label: "Satuan" },
-    { key: "kondisi", label: "Kondisi", type: "select", options: ["Baik", "Rusak Ringan", "Rusak Berat", "Hilang"], default: "Baik" },
-    { key: "lokasi", label: "Lokasi" },
-  ];
-
-  return (
-    <CrudSection
-      title="Inventaris" subtitle="Master data barang milik Sub Rupa" icon={Package}
-      columns={columns} rows={inventaris} onChange={setInventaris} sortKey="nama"
-      extraCol={{ label: "Tersedia", render: (row) => {
-        const tersedia = Number(row.jumlah || 0) - (dipinjamMap[row.id] || 0);
-        return <Badge tone={tersedia <= 0 ? "rust" : "teal"}>{tersedia}/{row.jumlah}</Badge>;
-      }}}
-    />
   );
 }
 
@@ -1035,6 +1005,18 @@ function MainApp({ session, onLogout }) {
     autoSyncKalender(v, data.kas?.config);
   };
 
+  // simpan inventaris + riwayat, lalu kirim otomatis ke Google Sheets
+  const saveInventaris = (inv, log) => {
+    save("inventaris", inv);
+    if (log) save("invlog", log);
+    autoSyncInventaris(inv, log || data.invlog || [], data.peminjaman);
+  };
+  // perubahan peminjaman memengaruhi kolom "Dipinjam/Tersedia" di Sheets
+  const savePeminjaman = (v) => {
+    save("peminjaman", v);
+    autoSyncInventaris(data.inventaris, data.invlog || [], v);
+  };
+
   const anggotaCols = [
     { key: "nama", label: "Nama" }, { key: "nim", label: "NIM" }, { key: "jurusan", label: "Jurusan" },
     { key: "kelas", label: "Kelas" }, { key: "angkatan", label: "Angkatan" }, { key: "kontak", label: "No. HP/WA" },
@@ -1084,8 +1066,8 @@ function MainApp({ session, onLogout }) {
         <main className="flex-1 p-5 md:p-8 max-w-5xl w-full min-w-0">
           {active === "dashboard" && <DashboardView data={data} goto={setActive} session={session} />}
           {active === "anggota" && <CrudSection title="Anggota" subtitle="Daftar anggota aktif Sub Rupa" icon={Users} columns={anggotaCols} rows={data.anggota} onChange={(v) => save("anggota", v)} sortKey="nama" />}
-          {active === "inventaris" && <InventarisView inventaris={data.inventaris} setInventaris={(v) => save("inventaris", v)} peminjaman={data.peminjaman} />}
-          {active === "peminjaman" && <PeminjamanView peminjaman={data.peminjaman} setPeminjaman={(v) => save("peminjaman", v)} inventaris={data.inventaris} anggota={data.anggota} />}
+          {active === "inventaris" && <InventarisView inventaris={data.inventaris} peminjaman={data.peminjaman} invlog={data.invlog || []} onChange={saveInventaris} session={session} />}
+          {active === "peminjaman" && <PeminjamanView peminjaman={data.peminjaman} setPeminjaman={savePeminjaman} inventaris={data.inventaris} anggota={data.anggota} />}
           {active === "kas" && <KasView kas={data.kas} setKas={(v) => save("kas", v)} anggota={data.anggota} transaksi={data.transaksi || []} />}
           {active === "transaksi" && <TransaksiView transaksi={data.transaksi || []} setTransaksi={(v) => save("transaksi", v)} anggota={data.anggota} kas={data.kas} />}
           {active === "agenda" && <AgendaView agenda={data.agenda} setAgenda={saveAgenda} peminjaman={data.peminjaman} inventaris={data.inventaris} />}
