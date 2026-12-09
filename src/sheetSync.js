@@ -57,3 +57,19 @@ export function syncKalenderToSheet(payload) {
     body: JSON.stringify({ action: "kalender_all", ...payload }),
   });
 }
+
+/**
+ * Kirim inventaris keseluruhan + riwayat perubahan ke tab "Inventaris" & "Inventaris History".
+ * payload = { inventaris: [...], history: [...] }
+ */
+export function syncInventarisToSheet(payload) {
+  if (!SHEET_WEBHOOK_URL || SHEET_WEBHOOK_URL.includes("PASTE_URL_DEPLOYMENT")) {
+    return Promise.reject(new Error("URL Apps Script belum di-setup di sheetSync.js"));
+  }
+  return fetch(SHEET_WEBHOOK_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain" },
+    body: JSON.stringify({ action: "inventaris_sync", ...payload }),
+  });
+}
