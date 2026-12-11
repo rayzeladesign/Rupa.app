@@ -11,6 +11,7 @@ import Login from "./Login.jsx";
 import InstallButton from "./InstallButton.jsx";
 import TransaksiView from "./Transaksi.jsx";
 import { InventarisView, autoSyncInventaris } from "./Inventaris.jsx";
+import KasRincian from "./KasRincian.jsx";
 import KalenderView, { KATEGORI_NAMA, autoSyncKalender } from "./Kalender.jsx";
 import { BarMasukKeluar, LineSaldo, DonutKebutuhan, Legend } from "./Charts.jsx";
 import { buildFinance, DANA_DARURAT, monthOf, setoranByMetode, saldoSaatIni } from "./finance.js";
@@ -412,6 +413,8 @@ function KasView({ kas, setKas, anggota, transaksi }) {
         <p className="font-body text-xs" style={{ color: C.inkSoft }}>Dana darurat (terpisah dari saldo kas, harus tetap utuh): <b className="font-mono" style={{ color: C.ink }}>{rupiah(DANA_DARURAT)}</b></p>
       </Card>
 
+      <KasRincian kas={kas} anggota={anggota} today={todayISO()} perBulan />
+
       {tab === "config" && (
         <Card>
           <div className="grid grid-cols-2 gap-3 max-w-sm">
@@ -678,6 +681,9 @@ function DashboardView({ data, goto, session }) {
           </div>
         </Card>
       </div>
+
+      {/* RINCIAN KAS ANGGOTA */}
+      <KasRincian kas={data.kas} anggota={data.anggota} today={today} />
 
       {/* RINGKASAN KEUANGAN */}
       <Card>
