@@ -11,7 +11,7 @@ import Login from "./Login.jsx";
 import InstallButton from "./InstallButton.jsx";
 import TransaksiView from "./Transaksi.jsx";
 import { InventarisView, autoSyncInventaris } from "./Inventaris.jsx";
-import KasRincian from "./KasRincian.jsx";
+import KasRincian, { hitungKasTotal } from "./KasRincian.jsx";
 import KalenderView, { KATEGORI_NAMA, autoSyncKalender } from "./Kalender.jsx";
 import { BarMasukKeluar, LineSaldo, DonutKebutuhan, Legend, KAS_COLOR } from "./Charts.jsx";
 import { buildFinance, DANA_DARURAT, monthOf, setoranByMetode, saldoSaatIni } from "./finance.js";
@@ -381,6 +381,9 @@ function KasView({ kas, setKas, anggota, transaksi }) {
   const finance = useMemo(() => buildFinance({ kas, anggota, transaksi }), [kas, anggota, transaksi]);
   const rekapRows = finance.rows;
   const metodeBulan = useMemo(() => setoranByMetode(kas, anggota, monthKey), [kas, anggota, monthKey]);
+  const kasTotal = useMemo(() => hitungKasTotal(kas, anggota), [kas, anggota]);
+  // saldo kas saat ini setelah pengeluaran (tidak termasuk dana darurat yang disimpan terpisah)
+  const saldoKas = saldoSaatIni({ kas, anggota, transaksi, today: todayISO() }) - DANA_DARURAT;
 
   const anggotaShown = useMemo(() => {
     if (!qAnggota.trim()) return anggota;
@@ -409,11 +412,32 @@ function KasView({ kas, setKas, anggota, transaksi }) {
         </div>
       </div>
 
-      <Card>
-        <p className="font-body text-xs" style={{ color: C.inkSoft }}>Dana darurat (terpisah dari saldo kas, harus tetap utuh): <b className="font-mono" style={{ color: C.ink }}>{rupiah(DANA_DARURAT)}</b></p>
-      </Card>
-
-      <KasRincian kas={kas} anggota={anggota} today={todayISO()} perBulan />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <Card className="!p-3">
+          <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Kas (saldo)</p>
+          <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: saldoKas < 0 ? C.rust : KAS_COLOR }}>{rupiah(saldoKas)}</p>
+          <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>setelah dikurangi pengeluaran</p>
+        </Card>
+        <Card className="!p-3">
+          <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Kas Cash</p>
+          <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: C.teal }}>{rupiah(kasTotal.all.cash)}</p>
+          <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>semua bulan</p>
+        </Card>
+        <Card className="!p-3">
+          <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Kas QRIS</p>
+          <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: C.ochre }}>{rupiah(kasTotal.all.qris)}</p>
+          <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>semua bulan</p>
+        </Card>
+        <Card className="!p-3">
+          <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Dana Darurat</p>
+          <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: C.ink }}>{rupiah(DANA_DARURAT)}</p>
+          <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>terpisah, harus tetap utuh</p>
+        </Card>
+      </div>
+      <p className="font-body text-[11px] -mt-2" style={{ color: C.inkSoft }}>
+        Total Kas = setoran anggota + pemasukan lain − pengeluaran (sampai hari ini). Cash &amp; QRIS dihitung dari setoran anggota saja.
+        {kasTotal.all.belum > 0 ? ` Ada setoran Rp${kasTotal.all.belum.toLocaleString("id-ID")} yang belum ditandai Cash/QRIS.` : ""}
+      </p>
 
       {tab === "config" && (
         <Card>
@@ -491,6 +515,8 @@ function KasView({ kas, setKas, anggota, transaksi }) {
           )}
         </>
       )}
+
+      {tab === "mingguan" && anggota.length > 0 && <KasRincian kas={kas} anggota={anggota} today={todayISO()} />}
 
       {tab === "bulanan" && (
         <>
