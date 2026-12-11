@@ -4,6 +4,9 @@ import { C, rupiah, monthKeyShort } from "./ui.jsx";
 /* Dibuat dengan SVG murni supaya tidak perlu library chart tambahan —
    bundle tetap ringan & build GitHub Pages tidak berubah. */
 
+/* Warna oranye khusus untuk Kas Anggota (setoran mingguan) */
+export const KAS_COLOR = "#E8892B";
+
 const nice = (v) => {
   if (v <= 0) return 1000;
   const p = Math.pow(10, Math.floor(Math.log10(v)));
@@ -16,7 +19,7 @@ const shortRp = (n) => {
   return String(n);
 };
 
-/* ---------- Bar chart: Pemasukan vs Pengeluaran per bulan ---------- */
+/* ---------- Bar chart: Pemasukan (kas oranye + lainnya hijau) vs Pengeluaran per bulan ---------- */
 export function BarMasukKeluar({ rows }) {
   const data = rows || [];
   if (!data.length) return null;
@@ -28,10 +31,11 @@ export function BarMasukKeluar({ rows }) {
   const step = iw / data.length;
   const bw = Math.min(16, step / 3);
   const y = (v) => padT + ih - (v / max) * ih;
+  const base = padT + ih;
 
   return (
     <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: W > 520 ? W : undefined, height: "auto" }} role="img" aria-label="Grafik pemasukan dan pengeluaran per bulan">
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: W > 520 ? W : undefined, height: "auto" }} role="img" aria-label="Grafik pemasukan (kas anggota dan lainnya) serta pengeluaran per bulan">
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
             <line x1={padL} x2={W - padR} y1={y(max * f)} y2={y(max * f)} stroke={C.lineSoft} strokeWidth="1" />
@@ -40,19 +44,27 @@ export function BarMasukKeluar({ rows }) {
         ))}
         {data.map((r, i) => {
           const cx = padL + i * step + step / 2;
+          const kas = Math.max(0, Math.min(r.masukAnggota || 0, r.masuk));
+          const lain = Math.max(0, r.masuk - kas);
+          const hKas = (kas / max) * ih;
+          const hLain = (lain / max) * ih;
           return (
             <g key={r.key}>
-              <rect x={cx - bw - 2} y={y(r.masuk)} width={bw} height={Math.max(0, padT + ih - y(r.masuk))} fill={C.teal} rx="1">
-                <title>{`${monthKeyShort(r.key)} · Masuk ${rupiah(r.masuk)}`}</title>
+              {/* Pemasukan: kas anggota (oranye) di bawah, pemasukan lain (hijau) menumpuk di atas */}
+              <rect x={cx - bw - 2} y={base - hKas} width={bw} height={hKas} fill={KAS_COLOR}>
+                <title>{`${monthKeyShort(r.key)} · Kas anggota ${rupiah(kas)}`}</title>
               </rect>
-              <rect x={cx + 2} y={y(r.keluar)} width={bw} height={Math.max(0, padT + ih - y(r.keluar))} fill={C.rust} rx="1">
+              <rect x={cx - bw - 2} y={base - hKas - hLain} width={bw} height={hLain} fill={C.teal} rx="1">
+                <title>{`${monthKeyShort(r.key)} · Pemasukan lain ${rupiah(lain)}`}</title>
+              </rect>
+              <rect x={cx + 2} y={y(r.keluar)} width={bw} height={Math.max(0, base - y(r.keluar))} fill={C.rust} rx="1">
                 <title>{`${monthKeyShort(r.key)} · Keluar ${rupiah(r.keluar)}`}</title>
               </rect>
               <text x={cx} y={H - 12} textAnchor="middle" fontSize="9" fill={C.inkSoft} fontFamily="IBM Plex Mono, monospace">{monthKeyShort(r.key)}</text>
             </g>
           );
         })}
-        <line x1={padL} x2={W - padR} y1={padT + ih} y2={padT + ih} stroke={C.line} strokeWidth="1" />
+        <line x1={padL} x2={W - padR} y1={base} y2={base} stroke={C.line} strokeWidth="1" />
       </svg>
     </div>
   );
@@ -144,8 +156,9 @@ export function DonutKebutuhan({ items, title }) {
 
 export function Legend() {
   return (
-    <div className="flex items-center gap-4 font-body text-xs" style={{ color: C.inkSoft }}>
-      <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: C.teal }} /> Pemasukan</span>
+    <div className="flex items-center gap-x-4 gap-y-1 flex-wrap font-body text-xs" style={{ color: C.inkSoft }}>
+      <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: KAS_COLOR }} /> Kas Anggota</span>
+      <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: C.teal }} /> Pemasukan Lain</span>
       <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: C.rust }} /> Pengeluaran</span>
     </div>
   );
