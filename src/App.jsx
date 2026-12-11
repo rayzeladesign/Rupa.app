@@ -13,7 +13,7 @@ import TransaksiView from "./Transaksi.jsx";
 import { InventarisView, autoSyncInventaris } from "./Inventaris.jsx";
 import KasRincian from "./KasRincian.jsx";
 import KalenderView, { KATEGORI_NAMA, autoSyncKalender } from "./Kalender.jsx";
-import { BarMasukKeluar, LineSaldo, DonutKebutuhan, Legend } from "./Charts.jsx";
+import { BarMasukKeluar, LineSaldo, DonutKebutuhan, Legend, KAS_COLOR } from "./Charts.jsx";
 import { buildFinance, DANA_DARURAT, monthOf, setoranByMetode, saldoSaatIni } from "./finance.js";
 import {
   C, FONTS, MONTHS_ID, todayISO, uid, rupiah, monthKeyLabel, generateMonthRange,
@@ -580,6 +580,16 @@ function DashboardView({ data, goto, session }) {
     return total === 0;
   }).length;
 
+  // Total kas anggota dari SEMUA bulan, dipecah Cash / QRIS (ikut berubah real-time)
+  const kasMonthKeys = new Set();
+  data.anggota.forEach((a) => Object.keys(data.kas.setoran?.[a.id] || {}).forEach((k) => kasMonthKeys.add(k)));
+  let totalCash = 0, totalQris = 0, totalBelum = 0;
+  kasMonthKeys.forEach((k) => {
+    const m = setoranByMetode(data.kas, data.anggota, k);
+    totalCash += m.cash; totalQris += m.qris; totalBelum += m.belum;
+  });
+  const totalKas = totalCash + totalQris + totalBelum;
+
   /* ---- Filter Bulan & Minggu untuk blok Keuangan ---- */
   const [filterMonth, setFilterMonth] = useState("Semua");
   const [filterWeek, setFilterWeek] = useState("Semua");
@@ -682,9 +692,6 @@ function DashboardView({ data, goto, session }) {
         </Card>
       </div>
 
-      {/* RINCIAN KAS ANGGOTA */}
-      <KasRincian kas={data.kas} anggota={data.anggota} today={today} />
-
       {/* RINGKASAN KEUANGAN */}
       <Card>
         <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
@@ -720,12 +727,25 @@ function DashboardView({ data, goto, session }) {
             <p className="font-display text-lg md:text-xl" style={{ color: C.rust }}>{rupiah(keuangan.keluar)}</p>
           </div>
           <div>
-            <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Kas Anggota{filterMonth === "Semua" ? " Bulan Ini" : ""}</p>
-            <p className="font-display text-lg md:text-xl" style={{ color: C.ink }}>{rupiah(keuangan.kasAnggota)}</p>
-            <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>
-              {filterMonth === "Semua" ? `${monthKeyLabel(curMonth)} · ${belumLunasCount} belum setor` : keuangan.label}
+            <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>{filterMonth === "Semua" ? "Total Kas Anggota" : "Kas Anggota"}</p>
+            <p className="font-display text-lg md:text-xl" style={{ color: filterMonth === "Semua" ? KAS_COLOR : C.ink }}>
+              {rupiah(filterMonth === "Semua" ? totalKas : keuangan.kasAnggota)}
             </p>
-            <p className="font-body text-[10px]" style={{ color: C.inkSoft }}>Cash {rupiah(keuangan.cash)} · QRIS {rupiah(keuangan.qris)}</p>
+            {filterMonth === "Semua" ? (
+              <>
+                <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>
+                  Cash {rupiah(totalCash)} · QRIS {rupiah(totalQris)}{totalBelum > 0 ? ` · belum ditandai ${rupiah(totalBelum)}` : ""}
+                </p>
+                <p className="font-body text-[10px]" style={{ color: C.inkSoft }}>
+                  Bulan ini ({monthKeyLabel(curMonth)}): {rupiah(keuangan.kasAnggota)} · {belumLunasCount} belum setor
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>{keuangan.label}</p>
+                <p className="font-body text-[10px]" style={{ color: C.inkSoft }}>Cash {rupiah(keuangan.cash)} · QRIS {rupiah(keuangan.qris)}</p>
+              </>
+            )}
           </div>
           <div>
             <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Saldo{filterMonth === "Semua" ? " Total" : " s/d Bulan Ini"}</p>
