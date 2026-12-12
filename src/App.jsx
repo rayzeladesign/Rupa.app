@@ -412,32 +412,30 @@ function KasView({ kas, setKas, anggota, transaksi }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        <Card className="!p-3">
-          <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Kas (saldo)</p>
-          <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: saldoKas < 0 ? C.rust : KAS_COLOR }}>{rupiah(saldoKas)}</p>
-          <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>setelah dikurangi pengeluaran</p>
-        </Card>
-        <Card className="!p-3">
-          <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Kas Cash</p>
-          <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: C.teal }}>{rupiah(kasTotal.all.cash)}</p>
-          <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>semua bulan</p>
-        </Card>
-        <Card className="!p-3">
-          <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Kas QRIS</p>
-          <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: C.ochre }}>{rupiah(kasTotal.all.qris)}</p>
-          <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>semua bulan</p>
-        </Card>
-        <Card className="!p-3">
-          <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Dana Darurat</p>
-          <p className="font-mono text-sm md:text-base mt-0.5" style={{ color: C.ink }}>{rupiah(DANA_DARURAT)}</p>
-          <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>terpisah, harus tetap utuh</p>
-        </Card>
+      <div className="flex flex-col gap-2">
+        <p className="font-body text-xs font-medium uppercase tracking-wider" style={{ color: C.inkSoft }}>Total keseluruhan</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <Card className="!p-3">
+            <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Kas (saldo)</p>
+            <p className="font-mono text-base md:text-lg mt-0.5" style={{ color: saldoKas < 0 ? C.rust : KAS_COLOR }}>{rupiah(saldoKas)}</p>
+            <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>setelah dikurangi pengeluaran</p>
+          </Card>
+          <Card className="!p-3">
+            <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Kas Cash</p>
+            <p className="font-mono text-base md:text-lg mt-0.5" style={{ color: C.teal }}>{rupiah(kasTotal.all.cash)}</p>
+            <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>semua bulan</p>
+          </Card>
+          <Card className="!p-3">
+            <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>Total Kas QRIS</p>
+            <p className="font-mono text-base md:text-lg mt-0.5" style={{ color: C.ochre }}>{rupiah(kasTotal.all.qris)}</p>
+            <p className="font-body text-[10px] mt-0.5" style={{ color: C.inkSoft }}>semua bulan</p>
+          </Card>
+        </div>
+        <p className="font-body text-[11px]" style={{ color: C.inkSoft }}>
+          Saldo = setoran anggota + pemasukan lain − pengeluaran (sampai hari ini), belum termasuk dana darurat {rupiah(DANA_DARURAT)}. Cash &amp; QRIS dihitung dari setoran anggota saja.
+          {kasTotal.all.belum > 0 ? ` Ada setoran ${rupiah(kasTotal.all.belum)} yang belum ditandai Cash/QRIS.` : ""}
+        </p>
       </div>
-      <p className="font-body text-[11px] -mt-2" style={{ color: C.inkSoft }}>
-        Total Kas = setoran anggota + pemasukan lain − pengeluaran (sampai hari ini). Cash &amp; QRIS dihitung dari setoran anggota saja.
-        {kasTotal.all.belum > 0 ? ` Ada setoran Rp${kasTotal.all.belum.toLocaleString("id-ID")} yang belum ditandai Cash/QRIS.` : ""}
-      </p>
 
       {tab === "config" && (
         <Card>
@@ -461,7 +459,7 @@ function KasView({ kas, setKas, anggota, transaksi }) {
                 </div>
                 <div className="w-full sm:w-56"><SearchBox value={qAnggota} onChange={(e) => setQAnggota(e.target.value)} placeholder="Cari anggota..." /></div>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[
                   ["Cash", metodeBulan.cash, C.teal],
                   ["QRIS", metodeBulan.qris, C.ochre],
@@ -486,8 +484,8 @@ function KasView({ kas, setKas, anggota, transaksi }) {
                   <thead><tr style={{ background: C.paperAlt }}>
                     <th className="text-left px-3 py-2 font-medium w-10" style={{ color: C.inkSoft }}>No</th>
                     <th className="text-left px-3 py-2 font-medium" style={{ color: C.inkSoft }}>Anggota</th>
-                    {[1, 2, 3, 4].map((w) => <th key={w} className="px-3 py-2 font-medium" style={{ color: C.inkSoft }}>Mgu {w}</th>)}
-                    <th className="px-3 py-2 font-medium" style={{ color: C.inkSoft }}>Total Bayar</th>
+                    {[1, 2, 3, 4].map((w) => <th key={w} className="text-left px-2 py-2 font-medium whitespace-nowrap" style={{ color: C.inkSoft }}>Mgu {w}</th>)}
+                    <th className="text-left px-3 py-2 font-medium whitespace-nowrap" style={{ color: C.inkSoft }}>Total Bayar</th>
                   </tr></thead>
                   <tbody>
                     {anggotaShown.map((a, i) => {
@@ -498,7 +496,7 @@ function KasView({ kas, setKas, anggota, transaksi }) {
                           <td className="px-3 py-2 font-mono text-xs" style={{ color: C.inkSoft }}>{i + 1}</td>
                           <td className="px-3 py-2">{a.nama}</td>
                           {[1, 2, 3, 4].map((w) => (
-                            <td key={w} className="px-2 py-2">
+                            <td key={w} className="px-2 py-2 min-w-[96px]">
                               <Input type="number" min="0" placeholder="0" value={weeks[w] || ""} onChange={(e) => setStatus(a.id, w, e.target.value)} />
                               {Number(weeks[w]) > 0 && <MetodePills value={kas.metode?.[a.id]?.[monthKey]?.[w]} onChange={(m) => setMetode(a.id, w, m)} />}
                             </td>
