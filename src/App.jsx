@@ -651,6 +651,10 @@ function DashboardView({ data, goto, session }) {
 
   const MENU_TINT = [C.lavSoft, C.ochreSoft, C.tealSoft, C.rustSoft];
   const nextAgenda = data.agenda.filter((a) => a.tanggal >= today).sort((a, b) => `${a.tanggal}${a.waktu || ""}`.localeCompare(`${b.tanggal}${b.waktu || ""}`))[0];
+  // minggu kalender (Senin–Minggu) ke berapa dalam bulan ini
+  const geser = (new Date(today.slice(0, 7) + "-01T00:00:00Z").getUTCDay() + 6) % 7;
+  const mingguKe = Math.ceil((Number(today.slice(8, 10)) + geser) / 7);
+  const jumlahMinggu = Math.ceil((new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate() + geser) / 7);
   const senin = new Date(today + "T00:00:00Z"); senin.setUTCDate(senin.getUTCDate() - ((senin.getUTCDay() + 6) % 7));
   const minggu = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((hari, n) => {
     const d = new Date(senin); d.setUTCDate(d.getUTCDate() + n);
@@ -675,8 +679,8 @@ function DashboardView({ data, goto, session }) {
             <p className="font-display text-2xl" style={{ color: saldoSekarang < 0 ? C.rust : C.ink }}>{rupiah(saldoSekarang)}</p>
           </div>
           <div className="flex gap-4">
-            {[["transaksi", "Catat", Plus], ["kas", "Kas", Wallet], ["kalender", "Jadwal", CalendarRange]].map(([k, label, Icon]) => (
-              <button key={k} onClick={() => goto(k)} className={(k === "transaksi" ? "" : "md:hidden ") + "flex flex-col items-center gap-1 font-body text-xs font-semibold"} style={{ color: C.ink }}>
+            {[["transaksi", "Catat", Plus]].map(([k, label, Icon]) => (
+              <button key={k} onClick={() => goto(k)} className="flex flex-col items-center gap-1 font-body text-xs font-semibold" style={{ color: C.ink }}>
                 <span className="w-10 h-10 rounded-sm flex items-center justify-center" style={{ background: C.ochre, color: "#fff" }}><Icon size={18} /></span>{label}
               </button>
             ))}
@@ -700,7 +704,7 @@ function DashboardView({ data, goto, session }) {
       </div>
 
       <Card>
-        <h3 className="font-display text-base mb-3" style={{ color: C.ink }}>Minggu ini</h3>
+        <h3 className="font-display text-base mb-3" style={{ color: C.ink }}>Minggu ke-{mingguKe} dari {jumlahMinggu}, {monthKeyLabel(today.slice(0, 7))}</h3>
         <div className="grid grid-cols-7 items-end text-center font-body text-xs" style={{ color: C.inkSoft }}>
           {minggu.map((d) => (
             <div key={d.iso} className="flex flex-col items-center gap-1.5">
@@ -1180,8 +1184,8 @@ function MainApp({ session, onLogout }) {
         </main>
 
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-4 pt-2" style={{ background: C.card, borderTop: `1px solid ${C.line}`, paddingBottom: "calc(8px + env(safe-area-inset-bottom, 0px))" }}>
-          {[["dashboard", "Beranda", LayoutDashboard], ["kalender", "Kalender", CalendarRange], ["transaksi", "Transaksi", Receipt], ["menu", "Menu", Menu]].map(([k, label, Icon]) => (
-            <button key={k} onClick={() => (k === "menu" ? setNavOpen(true) : setActive(k))} className="flex flex-col items-center gap-1 text-xs" style={{ color: active === k ? C.ochre : C.inkSoft, fontWeight: active === k ? 700 : 500 }}>
+          {[["dashboard", "Beranda", LayoutDashboard], ["kalender", "Kalender", CalendarRange], ["transaksi", "Transaksi", Receipt], ["kas", "Kas", Wallet]].map(([k, label, Icon]) => (
+            <button key={k} onClick={() => setActive(k)} className="flex flex-col items-center gap-1 text-xs" style={{ color: active === k ? C.ochre : C.inkSoft, fontWeight: active === k ? 700 : 500 }}>
               <Icon size={20} />{label}
             </button>
           ))}
