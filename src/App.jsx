@@ -676,7 +676,7 @@ function DashboardView({ data, goto, session }) {
           </div>
           <div className="flex gap-4">
             {[["transaksi", "Catat", Plus], ["kas", "Kas", Wallet], ["kalender", "Jadwal", CalendarRange]].map(([k, label, Icon]) => (
-              <button key={k} onClick={() => goto(k)} className="flex flex-col items-center gap-1 font-body text-xs font-semibold" style={{ color: C.ink }}>
+              <button key={k} onClick={() => goto(k)} className={(k === "transaksi" ? "" : "md:hidden ") + "flex flex-col items-center gap-1 font-body text-xs font-semibold"} style={{ color: C.ink }}>
                 <span className="w-10 h-10 rounded-sm flex items-center justify-center" style={{ background: C.ochre, color: "#fff" }}><Icon size={18} /></span>{label}
               </button>
             ))}
@@ -684,7 +684,7 @@ function DashboardView({ data, goto, session }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-y-4">
+      <div className="grid grid-cols-4 gap-y-4 md:hidden">
         {NAV.filter((n) => n.key !== "dashboard").map((n, idx) => (
           <button key={n.key} onClick={() => goto(n.key)} className="flex flex-col items-center gap-1.5 font-body text-xs" style={{ color: C.ink }}>
             <span className="w-14 h-14 rounded-md flex items-center justify-center" style={{ background: MENU_TINT[idx % 4] }}><n.icon size={24} /></span>{n.label}
@@ -1098,7 +1098,7 @@ function MainApp({ session, onLogout }) {
     return (
       <div className="min-h-screen flex items-center justify-center font-body" style={{ background: C.paper }}>
         <style>{FONTS}</style>
-        <div className="flex items-center gap-2" style={{ color: C.inkSoft }}><Loader2 className="animate-spin" size={18} /> Memuat data Sub Rupa…</div>
+        <div className="flex items-center gap-2" style={{ color: C.inkSoft }}><img src={logo} alt="" className="w-10 h-10 rounded-sm" /> Memuat data Sub Rupa…</div>
       </div>
     );
   }
