@@ -649,13 +649,67 @@ function DashboardView({ data, goto, session }) {
     };
   }
 
+  const MENU_TINT = [C.lavSoft, C.ochreSoft, C.tealSoft, C.rustSoft];
+  const nextAgenda = data.agenda.filter((a) => a.tanggal >= today).sort((a, b) => `${a.tanggal}${a.waktu || ""}`.localeCompare(`${b.tanggal}${b.waktu || ""}`))[0];
+  const senin = new Date(today + "T00:00:00Z"); senin.setUTCDate(senin.getUTCDate() - ((senin.getUTCDay() + 6) % 7));
+  const minggu = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((hari, n) => {
+    const d = new Date(senin); d.setUTCDate(d.getUTCDate() + n);
+    const iso = d.toISOString().slice(0, 10);
+    return { hari, iso, tgl: d.getUTCDate(), jml: data.agenda.filter((a) => a.tanggal === iso).length };
+  });
+
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="font-mono text-xs uppercase tracking-wider" style={{ color: C.ochre }}>{new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
-        <h1 className="font-display text-3xl mt-1" style={{ color: C.ink }}>Selamat datang, {session.name}</h1>
-        <p className="font-body text-sm mt-1" style={{ color: C.inkSoft }}>Ringkasan koordinasi hari ini &middot; login sebagai {session.role}</p>
+        <div className="rounded-md px-5 pt-5 pb-14 relative overflow-hidden" style={{ background: C.lavSoft }}>
+          <div className="absolute rounded-full" style={{ width: 88, height: 88, right: 20, top: 16, background: C.sun }} />
+          <div className="relative">
+            <p className="font-body text-xs" style={{ color: C.inkSoft }}>{new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+            <h1 className="font-display text-3xl mt-2" style={{ color: C.ink }}>Halo, {session.name}</h1>
+            <p className="font-body text-sm mt-1" style={{ color: C.inkSoft }}>Login sebagai {session.role}</p>
+          </div>
+        </div>
+        <div className="relative -mt-9 mx-3 rounded-md p-4 flex items-center justify-between gap-3 flex-wrap" style={{ background: C.card, boxShadow: "0 10px 24px rgba(45,42,110,0.12)" }}>
+          <div>
+            <p className="font-body text-xs" style={{ color: C.inkSoft }}>Saldo saat ini</p>
+            <p className="font-display text-2xl" style={{ color: saldoSekarang < 0 ? C.rust : C.ink }}>{rupiah(saldoSekarang)}</p>
+          </div>
+          <div className="flex gap-4">
+            {[["transaksi", "Catat", Plus], ["kas", "Kas", Wallet], ["kalender", "Jadwal", CalendarRange]].map(([k, label, Icon]) => (
+              <button key={k} onClick={() => goto(k)} className="flex flex-col items-center gap-1 font-body text-xs font-semibold" style={{ color: C.ink }}>
+                <span className="w-10 h-10 rounded-sm flex items-center justify-center" style={{ background: C.ochre, color: "#fff" }}><Icon size={18} /></span>{label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
+
+      <div className="grid grid-cols-4 gap-y-4">
+        {NAV.filter((n) => n.key !== "dashboard").map((n, idx) => (
+          <button key={n.key} onClick={() => goto(n.key)} className="flex flex-col items-center gap-1.5 font-body text-xs" style={{ color: C.ink }}>
+            <span className="w-14 h-14 rounded-md flex items-center justify-center" style={{ background: MENU_TINT[idx % 4] }}><n.icon size={24} /></span>{n.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-md p-5" style={{ background: C.lav, color: C.ink }}>
+        <p className="font-body text-xs">Kegiatan berikutnya</p>
+        <p className="font-display text-xl mt-1">{nextAgenda ? nextAgenda.judul : "Belum ada jadwal"}</p>
+        <p className="font-body text-sm mt-0.5 mb-3">{nextAgenda ? [nextAgenda.tanggal, nextAgenda.waktu, nextAgenda.lokasi].filter(Boolean).join(", ") : "Tambahkan kegiatan lewat Agenda."}</p>
+        <button onClick={() => goto("agenda")} className="font-body text-sm font-semibold px-5 py-2 rounded-full" style={{ background: C.ink, color: "#fff" }}>Buka Agenda</button>
+      </div>
+
+      <Card>
+        <h3 className="font-display text-base mb-3" style={{ color: C.ink }}>Minggu ini</h3>
+        <div className="grid grid-cols-7 items-end text-center font-body text-xs" style={{ color: C.inkSoft }}>
+          {minggu.map((d) => (
+            <div key={d.iso} className="flex flex-col items-center gap-1.5">
+              <div title={`${d.jml} kegiatan`} className="w-3 rounded-full" style={{ height: 10 + Math.min(d.jml, 4) * 14, background: d.iso === today ? C.sun : C.lav }} />
+              <span>{d.hari}</span><b style={{ color: C.ink }}>{d.tgl}</b>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <Card>
         <div className="flex items-center gap-2 mb-3"><CalendarDays size={16} style={{ color: C.ochre }} /><h3 className="font-display text-base" style={{ color: C.ink }}>Agenda Hari Ini</h3></div>
@@ -1077,11 +1131,11 @@ function MainApp({ session, onLogout }) {
       <style>{FONTS}</style>
 
       {/* Sidebar */}
-      <aside className={`shrink-0 flex flex-col ${navOpen ? "fixed inset-0 z-40" : "hidden"} md:static md:flex md:w-56`} style={{ background: C.ink }}>
-        <div className="p-5 flex items-center gap-2" style={{ borderBottom: `1px solid ${C.inkSoft}` }}>
+      <aside className={`shrink-0 flex flex-col ${navOpen ? "fixed inset-0 z-40 overflow-y-auto" : "hidden"} md:static md:flex md:w-60`} style={{ background: C.card, borderRight: `1px solid ${C.lineSoft}` }}>
+        <div className="p-5 flex items-center gap-2" style={{ borderBottom: `1px solid ${C.lineSoft}` }}>
           <img src={logo} alt="Sub Rupa" className="w-8 h-8 rounded-sm object-cover" />
-          <div><p className="font-display text-lg leading-none" style={{ color: C.paper }}>Sub Rupa</p><p className="font-mono text-[10px]" style={{ color: C.inkSoft }}>UKM Kesenian</p></div>
-          <button className="ml-auto md:hidden" onClick={() => setNavOpen(false)}><X size={18} color={C.paper} /></button>
+          <div><p className="font-display text-lg leading-none" style={{ color: C.ink }}>Sub Rupa</p><p className="font-mono text-[10px]" style={{ color: C.inkSoft }}>UKM Kesenian</p></div>
+          <button className="ml-auto md:hidden" onClick={() => setNavOpen(false)}><X size={18} color={C.ink} /></button>
         </div>
         <nav className="flex flex-col gap-0.5 p-2">
           {NAV.map((n) => {
@@ -1089,7 +1143,7 @@ function MainApp({ session, onLogout }) {
             return (
               <button key={n.key} onClick={() => { setActive(n.key); setNavOpen(false); }}
                 className="flex items-center gap-2.5 px-3 py-2 rounded-sm text-sm text-left transition-colors"
-                style={{ background: isActive ? C.ochre : "transparent", color: isActive ? "#fff" : C.paper, opacity: isActive ? 1 : 0.75 }}>
+                style={{ background: isActive ? C.ochre : "transparent", color: isActive ? "#fff" : C.ink }}>
                 <Icon size={16} />{n.label}
               </button>
             );
@@ -1098,7 +1152,7 @@ function MainApp({ session, onLogout }) {
         <div className="mt-auto p-4 flex flex-col gap-3">
           <InstallButton />
           <p className="font-mono text-[10px]" style={{ color: C.inkSoft }}>Login: {session.name} ({session.role})</p>
-          <button onClick={onLogout} className="flex items-center gap-1.5 text-xs" style={{ color: C.paper, opacity: 0.75 }}>
+          <button onClick={onLogout} className="flex items-center gap-1.5 text-xs" style={{ color: C.ink, opacity: 0.75 }}>
             <LogOut size={13} /> Keluar
           </button>
         </div>
@@ -1113,7 +1167,7 @@ function MainApp({ session, onLogout }) {
 
         {error && <div className="px-4 py-2 font-body text-xs" style={{ background: C.rustSoft, color: C.rust }}>{error}</div>}
 
-        <main className="flex-1 p-5 md:p-8 max-w-5xl w-full min-w-0">
+        <main className="flex-1 p-4 pb-28 md:p-8 max-w-5xl w-full min-w-0">
           {active === "dashboard" && <DashboardView data={data} goto={setActive} session={session} />}
           {active === "anggota" && <CrudSection title="Anggota" subtitle="Daftar anggota aktif Sub Rupa" icon={Users} columns={anggotaCols} rows={data.anggota} onChange={(v) => save("anggota", v)} sortKey="nama" />}
           {active === "inventaris" && <InventarisView inventaris={data.inventaris} peminjaman={data.peminjaman} invlog={data.invlog || []} onChange={saveInventaris} session={session} />}
@@ -1124,6 +1178,14 @@ function MainApp({ session, onLogout }) {
           {active === "kalender" && <KalenderView agenda={data.agenda} setAgenda={saveAgenda} config={data.kas?.config} />}
           {active === "absensi" && <AbsensiView agenda={data.agenda} absensi={data.absensi} setAbsensi={(v) => save("absensi", v)} anggota={data.anggota} />}
         </main>
+
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-4 pt-2" style={{ background: C.card, borderTop: `1px solid ${C.line}`, paddingBottom: "calc(8px + env(safe-area-inset-bottom, 0px))" }}>
+          {[["dashboard", "Beranda", LayoutDashboard], ["kalender", "Kalender", CalendarRange], ["transaksi", "Transaksi", Receipt], ["menu", "Menu", Menu]].map(([k, label, Icon]) => (
+            <button key={k} onClick={() => (k === "menu" ? setNavOpen(true) : setActive(k))} className="flex flex-col items-center gap-1 text-xs" style={{ color: active === k ? C.ochre : C.inkSoft, fontWeight: active === k ? 700 : 500 }}>
+              <Icon size={20} />{label}
+            </button>
+          ))}
+        </nav>
       </div>
     </div>
   );

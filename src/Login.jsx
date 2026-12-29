@@ -2,11 +2,12 @@ import React, { useState } from "react";
 import { LogIn } from "lucide-react";
 import { USERS } from "./users.js";
 import InstallButton from "./InstallButton.jsx";
+import { FONTS } from "./ui.jsx";
 import logo from "./assets/logo-256.png";
 
 const C = {
-  ink: "#211C16", inkSoft: "#5B5347", paper: "#F6F1E7",
-  card: "#FFFDF8", ochre: "#B9752B", line: "#DED2B4", rust: "#A8452B", rustSoft: "#F1D9CD",
+  ink: "#17204A", inkSoft: "#636987", paper: "#FAF8F4",
+  card: "#FFFDF8", ochre: "#2D2A6E", line: "#DEDDF0", rust: "#A9465A", rustSoft: "#F8E1E5",
 };
 
 export default function Login({ onLogin }) {
@@ -28,7 +29,8 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center font-sans px-4" style={{ background: C.paper }}>
+    <div className="min-h-screen flex items-center justify-center font-body px-4" style={{ background: "#E3E4FB" }}>
+      <style>{FONTS}</style>
       <form onSubmit={submit} className="w-full max-w-sm p-6 rounded-md" style={{ background: C.card, border: `1px solid ${C.line}` }}>
         <div className="flex items-center gap-2 mb-6">
           <img src={logo} alt="Sub Rupa" className="w-9 h-9 rounded-sm object-cover" />

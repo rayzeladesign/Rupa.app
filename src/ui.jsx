@@ -6,17 +6,21 @@ import { Search } from "lucide-react";
    aksen ochre (cat sienna) & teal (cat tanah), garis rambut.
 --------------------------------------------------------- */
 export const C = {
-  ink: "#211C16", inkSoft: "#5B5347", paper: "#F6F1E7", paperAlt: "#EDE5D3",
-  card: "#FFFDF8", ochre: "#B9752B", ochreSoft: "#EFDCB9", teal: "#3C6E62",
-  tealSoft: "#DCE9E2", rust: "#A8452B", rustSoft: "#F1D9CD", line: "#DED2B4",
-  lineSoft: "#EAE1CB",
+  ink: "#17204A", inkSoft: "#636987", paper: "#FAF8F4", paperAlt: "#EFEEFA",
+  card: "#FFFDF8", ochre: "#2D2A6E", ochreSoft: "#FFEDB5", teal: "#3F7560",
+  tealSoft: "#E0EDE4", rust: "#A9465A", rustSoft: "#F8E1E5", line: "#DEDDF0",
+  lineSoft: "#ECEBF5", lav: "#C9CCF5", lavSoft: "#E3E4FB", sun: "#FFE08A",
 };
 
 export const FONTS = `
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
-.font-display{font-family:'Fraunces',serif;}
-.font-body{font-family:'Space Grotesk',sans-serif;}
-.font-mono{font-family:'IBM Plex Mono',monospace;}
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap');
+body{background:#FAF8F4;}
+.font-display{font-family:'Figtree',system-ui,sans-serif;font-weight:700;letter-spacing:-.01em;}
+.font-body{font-family:'Figtree',system-ui,sans-serif;}
+.font-mono{font-family:'Figtree',system-ui,sans-serif;font-variant-numeric:tabular-nums;}
+.rounded-sm{border-radius:12px !important;}
+.rounded-md{border-radius:20px !important;}
+button:focus-visible{outline:2px solid #2D2A6E;outline-offset:2px;}
 `;
 
 export const MONTHS_ID = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];

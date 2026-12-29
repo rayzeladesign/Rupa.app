@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Download, X } from "lucide-react";
 
 const C = {
-  ink: "#211C16", inkSoft: "#5B5347", card: "#FFFDF8", ochre: "#B9752B", line: "#DED2B4",
+  ink: "#17204A", inkSoft: "#636987", card: "#FFFDF8", ochre: "#2D2A6E", line: "#DEDDF0",
 };
 
 function isIOS() {
